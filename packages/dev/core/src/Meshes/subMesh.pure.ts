@@ -154,7 +154,9 @@ export class SubMesh implements ICullable {
     }
 
     /**
-     * Sets associated effect (effect used to render this submesh)
+     * Sets associated effect (effect used to render this submesh).
+     * The sub mesh takes over the reference the caller acquired on the effect (Engine.createEffect) and gives back the one it held on
+     * the effect it replaces, so that a replaced effect leaves the engine's compiled effects once nothing else uses it.
      * @param effect defines the effect to associate with
      * @param defines defines the set of defines used to compile this effect
      * @param materialContext material context associated to the effect
@@ -162,7 +164,11 @@ export class SubMesh implements ICullable {
      */
     public setEffect(effect: Nullable<Effect>, defines: Nullable<string | MaterialDefines> = null, materialContext?: IMaterialContext, resetContext = true) {
         const drawWrapper = this._drawWrapper;
+        const previousEffect = drawWrapper.effect;
         drawWrapper.setEffect(effect, defines, resetContext);
+        if (effect && previousEffect && previousEffect !== effect) {
+            previousEffect.dispose();
+        }
         if (materialContext !== undefined) {
             drawWrapper.materialContext = materialContext;
         }
