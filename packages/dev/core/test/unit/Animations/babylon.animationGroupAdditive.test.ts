@@ -122,4 +122,72 @@ describe("AnimationGroup.MakeAnimationAdditive", () => {
             { frame: 10, value: 2 },
         ]);
     });
+
+    it("does not mutate keys for disjoint, inverted, or NaN frame ranges and drops clipped empty tracks", () => {
+        const makeAnim = () => {
+            const anim = new Animation("anim", "position.x", 60, Animation.ANIMATIONTYPE_FLOAT);
+            anim.setKeys([
+                { frame: 10, value: 10 },
+                { frame: 30, value: 30 },
+            ]);
+            return anim;
+        };
+
+        const beforeRange = Animation.MakeAnimationAdditive(makeAnim(), { referenceFrame: 10, fromFrame: 0, toFrame: 5 });
+        expect(beforeRange.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 10, value: 10 },
+            { frame: 30, value: 30 },
+        ]);
+
+        const afterRange = Animation.MakeAnimationAdditive(makeAnim(), { referenceFrame: 10, fromFrame: 40, toFrame: 50 });
+        expect(afterRange.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 10, value: 10 },
+            { frame: 30, value: 30 },
+        ]);
+
+        const inverted = Animation.MakeAnimationAdditive(makeAnim(), { referenceFrame: 10, fromFrame: 25, toFrame: 15 });
+        expect(inverted.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 10, value: 10 },
+            { frame: 30, value: 30 },
+        ]);
+
+        const nanRange = Animation.MakeAnimationAdditive(makeAnim(), { referenceFrame: 10, fromFrame: Number.NaN, toFrame: 20 });
+        expect(nanRange.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 10, value: 10 },
+            { frame: 30, value: 30 },
+        ]);
+
+        const invertedClipped = Animation.MakeAnimationAdditive(makeAnim(), { referenceFrame: 10, fromFrame: 25, toFrame: 15, clipKeys: true });
+        expect(invertedClipped.getKeys()).toEqual([]);
+
+        const nodeA = new TransformNode("nodeA", scene);
+        const nodeB = new TransformNode("nodeB", scene);
+        const animA = new Animation("animA", "position.x", 60, Animation.ANIMATIONTYPE_FLOAT);
+        animA.setKeys([
+            { frame: 0, value: 1 },
+            { frame: 30, value: 4 },
+        ]);
+        const animB = new Animation("animB", "position.x", 60, Animation.ANIMATIONTYPE_FLOAT);
+        animB.setKeys([
+            { frame: 25, value: 25 },
+            { frame: 40, value: 40 },
+        ]);
+        const group = new AnimationGroup("staggered", scene);
+        group.addTargetedAnimation(animA, nodeA);
+        group.addTargetedAnimation(animB, nodeB);
+
+        const additiveGroup = AnimationGroup.MakeAnimationAdditive(group, {
+            referenceFrame: 0,
+            fromFrame: 5,
+            toFrame: 15,
+            clipKeys: true,
+            cloneOriginalAnimationGroup: true,
+            cloneOriginalAnimation: true,
+        });
+
+        expect(additiveGroup.targetedAnimations).toHaveLength(1);
+        expect(additiveGroup.targetedAnimations[0].animation.name).toBe("animA");
+        expect(additiveGroup.from).toBe(0);
+        expect(additiveGroup.to).toBe(10);
+    });
 });

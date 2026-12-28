@@ -1410,6 +1410,12 @@ export function AnimationGroupMakeAnimationAdditive(
             const animation = targetedAnimation.animation;
             const keys = animation.getKeys();
 
+            if (keys.length === 0) {
+                targetedAnimations.splice(index, 1);
+                index--;
+                continue;
+            }
+
             if (from > keys[0].frame) {
                 from = keys[0].frame;
             }
@@ -1500,7 +1506,7 @@ export function AnimationGroupClipInPlace(animationGroup: AnimationGroup, start:
         const animation = dontCloneAnimations ? targetedAnimation.animation : targetedAnimation.animation.clone();
         const keys = animation.getKeys();
 
-        if (useFrame) {
+        if (useFrame && start <= end) {
             // Make sure we have keys corresponding to the bounds of the frame range.
             // Both can be in the same segment and must be evaluated on the original keys, so a new end key is taken out until the start key is created
             let keyCount = keys.length;

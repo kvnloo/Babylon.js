@@ -724,5 +724,40 @@ describe("Babylon Animation Group", function () {
                 { frame: 30, value: 40 },
             ]);
         });
+
+        it("does not mutate source animations when ClipFrames receives an inverted or NaN range with dontCloneAnimations", () => {
+            const scene = new Scene(subject);
+            const node = new TransformNode("node", scene);
+
+            const animInv = new Animation("animInv", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animInv.setKeys([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+            const groupInv = new AnimationGroup("inv", scene);
+            groupInv.addTargetedAnimation(animInv, node);
+
+            const clippedInv = AnimationGroup.ClipFrames(groupInv, 25, 15, undefined, true);
+            expect(clippedInv.targetedAnimations).toHaveLength(0);
+            expect(animInv.getKeys()).toEqual([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+
+            const animNan = new Animation("animNan", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animNan.setKeys([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+            const groupNan = new AnimationGroup("nan", scene);
+            groupNan.addTargetedAnimation(animNan, node);
+
+            const clippedNan = AnimationGroup.ClipFrames(groupNan, 15, Number.NaN, undefined, true);
+            expect(clippedNan.targetedAnimations).toHaveLength(0);
+            expect(animNan.getKeys()).toEqual([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+        });
     });
 });

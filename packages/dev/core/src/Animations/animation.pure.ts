@@ -94,6 +94,7 @@ const EvaluateAnimationState: _IAnimationState = {
     key: 0,
     repeatCount: 0,
     loopMode: 2 /*Animation.ANIMATIONLOOPMODE_CONSTANT*/,
+    useIndependentKeyLookup: true,
 };
 
 /**
@@ -879,10 +880,10 @@ export class Animation {
     /**
      * Creates a key for the frame passed as a parameter and adds it to the animation IF a key doesn't already exist for that frame
      * @param frame Frame number
-     * @returns The key index if the key was added, the index of the pre existing key if the frame passed as parameter already has a corresponding key, the nearest boundary key index if the frame is outside the key range, or -1 if the animation has no keys
+     * @returns The key index if the key was added, the index of the pre existing key if the frame passed as parameter already has a corresponding key, the nearest boundary key index if the frame is outside the key range, or -1 if the animation has no keys or the frame is NaN
      */
     public createKeyForFrame(frame: number) {
-        if (this._keys.length === 0) {
+        if (this._keys.length === 0 || isNaN(frame)) {
             return -1;
         }
 
@@ -1173,6 +1174,13 @@ export function AnimationMakeAnimationAdditive(
     } else {
         from = options.fromFrame ?? from;
         to = options.toFrame ?? to;
+    }
+
+    if (isNaN(from) || isNaN(to) || from > to || to < firstKey.frame || from > lastKey.frame) {
+        if (options.clipKeys) {
+            animation.setKeys([], true);
+        }
+        return animation;
     }
 
     if (from !== firstKey.frame) {

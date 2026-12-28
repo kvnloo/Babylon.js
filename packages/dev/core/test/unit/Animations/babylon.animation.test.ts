@@ -303,5 +303,71 @@ describe("Babylon Animation", function () {
                 { frame: 30, value: 3 },
             ]);
         });
+
+        it("returns -1 without mutating keys when frame is NaN", () => {
+            const singleKey = new Animation("single", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            singleKey.setKeys([{ frame: 10, value: 5 }]);
+
+            expect(singleKey.createKeyForFrame(Number.NaN)).toBe(-1);
+            expect(singleKey.getKeys()).toEqual([{ frame: 10, value: 5 }]);
+
+            const multiKey = new Animation("multi", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            multiKey.setKeys([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+
+            expect(multiKey.createKeyForFrame(Number.NaN)).toBe(-1);
+            expect(multiKey.getKeys()).toEqual([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+        });
+
+        it("clamps +/-Infinity and negative frames, and searches own keys when _coreAnimation is set", () => {
+            const anim = new Animation("anim", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            anim.setKeys([
+                { frame: -10, value: 1 },
+                { frame: 10, value: 3 },
+            ]);
+
+            expect(anim.createKeyForFrame(-Infinity)).toBe(0);
+            expect(anim.createKeyForFrame(Infinity)).toBe(1);
+            expect(anim.createKeyForFrame(-20)).toBe(0);
+            expect(anim.createKeyForFrame(-5)).toBe(1);
+            expect(anim.getKeys()).toEqual([
+                { frame: -10, value: 1 },
+                { frame: -5, value: 1.5 },
+                { frame: 10, value: 3 },
+            ]);
+
+            const main = new Animation("main", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            main.setKeys([
+                { frame: 0, value: 0 },
+                { frame: 10, value: 1 },
+                { frame: 20, value: 2 },
+                { frame: 30, value: 3 },
+            ]);
+            main._key = 2;
+
+            const linked = new Animation("linked", "position.y", 30, Animation.ANIMATIONTYPE_FLOAT);
+            linked.setKeys([
+                { frame: 0, value: 0 },
+                { frame: 10, value: 100 },
+                { frame: 20, value: 200 },
+                { frame: 30, value: 300 },
+            ]);
+            linked._coreAnimation = main;
+
+            expect(linked.createKeyForFrame(25)).toBe(3);
+            expect(linked.getKeys()).toEqual([
+                { frame: 0, value: 0 },
+                { frame: 10, value: 100 },
+                { frame: 20, value: 200 },
+                { frame: 25, value: 250 },
+                { frame: 30, value: 300 },
+            ]);
+            expect(main._key).toBe(2);
+        });
     });
 });
