@@ -879,16 +879,24 @@ export class Animation {
     /**
      * Creates a key for the frame passed as a parameter and adds it to the animation IF a key doesn't already exist for that frame
      * @param frame Frame number
-     * @returns The key index if the key was added or the index of the pre existing key if the frame passed as parameter already has a corresponding key
+     * @returns The key index if the key was added, the index of the pre existing key if the frame passed as parameter already has a corresponding key, the nearest boundary key index if the frame is outside the key range, or -1 if the animation has no keys
      */
     public createKeyForFrame(frame: number) {
+        if (this._keys.length === 0) {
+            return -1;
+        }
+
         // Find the key corresponding to frame
         EvaluateAnimationState.key = 0;
         const value = this._interpolate(frame, EvaluateAnimationState, true);
 
         if (value === undefined) {
-            // A key corresponding to this frame already exists
-            return this._keys[EvaluateAnimationState.key].frame === frame ? EvaluateAnimationState.key : EvaluateAnimationState.key + 1;
+            if (EvaluateAnimationState.key < 0) {
+                return 0;
+            }
+
+            // A key corresponding to this frame already exists, or the frame is past the last key
+            return this._keys[EvaluateAnimationState.key].frame === frame ? EvaluateAnimationState.key : Math.min(EvaluateAnimationState.key + 1, this._keys.length - 1);
         }
 
         // The frame is between two keys, so create a new key
@@ -1173,6 +1181,8 @@ export function AnimationMakeAnimationAdditive(
 
     if (to !== lastKey.frame) {
         endIndex = animation.createKeyForFrame(to);
+    } else {
+        endIndex = keys.length - 1;
     }
 
     const updatedKeys = animation.getKeys();

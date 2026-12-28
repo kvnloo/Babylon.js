@@ -238,4 +238,70 @@ describe("Babylon Animation", function () {
             expect(value.asArray()).toHaveLength(16);
         });
     });
+
+    describe("#createKeyForFrame", () => {
+        it("returns -1 without throwing when the animation has no keys", () => {
+            const animation = new Animation("anim", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animation.setKeys([]);
+
+            expect(animation.createKeyForFrame(10)).toBe(-1);
+            expect(animation.getKeys()).toEqual([]);
+        });
+
+        it("clamps frames before the first key to index 0 without adding a key", () => {
+            const animation = new Animation("anim", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animation.setKeys([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+
+            expect(animation.createKeyForFrame(0)).toBe(0);
+            expect(animation.getKeys()).toEqual([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+        });
+
+        it("clamps frames after the last key to the last key index without adding a key", () => {
+            const animation = new Animation("anim", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animation.setKeys([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+
+            expect(animation.createKeyForFrame(50)).toBe(1);
+            expect(animation.getKeys()).toEqual([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+        });
+
+        it("clamps out-of-range frames on a single-key animation without returning an out-of-bounds index", () => {
+            const animation = new Animation("anim", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animation.setKeys([{ frame: 10, value: 5 }]);
+
+            expect(animation.createKeyForFrame(0)).toBe(0);
+            expect(animation.createKeyForFrame(10)).toBe(0);
+            expect(animation.createKeyForFrame(20)).toBe(0);
+            expect(animation.getKeys()).toEqual([{ frame: 10, value: 5 }]);
+        });
+
+        it("inserts an interpolated key for an interior frame and returns existing indices", () => {
+            const animation = new Animation("anim", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animation.setKeys([
+                { frame: 10, value: 1 },
+                { frame: 30, value: 3 },
+            ]);
+
+            expect(animation.createKeyForFrame(10)).toBe(0);
+            expect(animation.createKeyForFrame(30)).toBe(1);
+            expect(animation.createKeyForFrame(20)).toBe(1);
+            expect(animation.createKeyForFrame(20)).toBe(1);
+            expect(animation.getKeys()).toEqual([
+                { frame: 10, value: 1 },
+                { frame: 20, value: 2 },
+                { frame: 30, value: 3 },
+            ]);
+        });
+    });
 });

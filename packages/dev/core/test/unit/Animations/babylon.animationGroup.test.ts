@@ -682,5 +682,47 @@ describe("Babylon Animation Group", function () {
             expect(groups.every((group) => !group.isPlaying)).toBe(true);
             expect(context.hasPendingBlocks).toBe(false);
         });
+
+        it("clips an animation group when tracks start after from, end before to, or fall outside the range", () => {
+            const scene = new Scene(subject);
+            const nodeA = new TransformNode("nodeA", scene);
+            const nodeB = new TransformNode("nodeB", scene);
+            const nodeC = new TransformNode("nodeC", scene);
+
+            const animA = new Animation("animA", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animA.setKeys([
+                { frame: 0, value: 0 },
+                { frame: 60, value: 60 },
+            ]);
+
+            const animB = new Animation("animB", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animB.setKeys([
+                { frame: 10, value: 10 },
+                { frame: 40, value: 40 },
+            ]);
+
+            const animC = new Animation("animC", "position.x", 30, Animation.ANIMATIONTYPE_FLOAT);
+            animC.setKeys([
+                { frame: 60, value: 60 },
+                { frame: 80, value: 80 },
+            ]);
+
+            const group = new AnimationGroup("staggered", scene);
+            group.addTargetedAnimation(animA, nodeA);
+            group.addTargetedAnimation(animB, nodeB);
+            group.addTargetedAnimation(animC, nodeC);
+
+            const clipped = AnimationGroup.ClipFrames(group, 0, 50);
+
+            expect(clipped.targetedAnimations).toHaveLength(2);
+            expect(clipped.targetedAnimations[0].animation.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+                { frame: 0, value: 0 },
+                { frame: 50, value: 50 },
+            ]);
+            expect(clipped.targetedAnimations[1].animation.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+                { frame: 0, value: 10 },
+                { frame: 30, value: 40 },
+            ]);
+        });
     });
 });

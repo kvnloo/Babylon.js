@@ -77,4 +77,49 @@ describe("AnimationGroup.MakeAnimationAdditive", () => {
         expect(cloned.getKeys().map((key) => key.value)).toEqual([1, 0, 2]);
         expect(anim.getKeys().map((key) => key.value)).toEqual([1, 2, 4]);
     });
+
+    it("handles fromFrame before the first key and toFrame after the last key", () => {
+        const anim = new Animation("anim", "position.x", 60, Animation.ANIMATIONTYPE_FLOAT);
+        anim.setKeys([
+            { frame: 10, value: 1 },
+            { frame: 30, value: 3 },
+        ]);
+
+        const clonedBoth = Animation.MakeAnimationAdditive(anim, { referenceFrame: 10, fromFrame: 0, toFrame: 40, cloneOriginalAnimation: true });
+
+        expect(clonedBoth.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 10, value: 0 },
+            { frame: 30, value: 2 },
+        ]);
+
+        const clonedAfter = Animation.MakeAnimationAdditive(anim, { referenceFrame: 10, fromFrame: 10, toFrame: 40, cloneOriginalAnimation: true });
+
+        expect(clonedAfter.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 10, value: 0 },
+            { frame: 30, value: 2 },
+        ]);
+    });
+
+    it("includes the last key when fromFrame inserts a new key and toFrame equals the last key frame", () => {
+        const anim = new Animation("anim", "position.x", 60, Animation.ANIMATIONTYPE_FLOAT);
+        anim.setKeys([
+            { frame: 0, value: 1 },
+            { frame: 20, value: 3 },
+        ]);
+
+        const cloned = Animation.MakeAnimationAdditive(anim, { referenceFrame: 0, fromFrame: 10, toFrame: 20, cloneOriginalAnimation: true });
+
+        expect(cloned.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 0, value: 1 },
+            { frame: 10, value: 1 },
+            { frame: 20, value: 2 },
+        ]);
+
+        const clipped = Animation.MakeAnimationAdditive(anim, { referenceFrame: 0, fromFrame: 10, toFrame: 20, cloneOriginalAnimation: true, clipKeys: true });
+
+        expect(clipped.getKeys().map((key) => ({ frame: key.frame, value: key.value }))).toEqual([
+            { frame: 0, value: 1 },
+            { frame: 10, value: 2 },
+        ]);
+    });
 });
